@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merge Files</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .drop-active {
+      border-color: #b21e25 !important;
+      background-color: #fdf2f2 !important;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Header -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="flex items-center shrink-0">
+          <img src="data:image/avif;base64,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" alt="Bloom Logo" class="h-11 w-auto object-contain" />
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Merge Files</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="clearAllBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 text-sm font-semibold transition">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          Clear All
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg border text-sm font-semibold flex items-center gap-2 transition-all"></div>
+
+    <!-- Upload & Files Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Dropzone -->
+      <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-5 h-5 text-[#b21e25]"></i>
+            Add Excel Files
+          </h2>
+          <label id="dropZone" for="fileInput" class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-[#b21e25] rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-3 transition bg-slate-50/70">
+            <div class="w-12 h-12 rounded-full bg-[#fbe6e7] text-[#b21e25] flex items-center justify-center">
+              <i data-lucide="folder-plus" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-800">Drag & drop files here or click to browse</p>
+              <p class="text-xs text-slate-500 mt-1">Supports <span class="font-semibold">.xls</span>, <span class="font-semibold">.xlsx</span>, and <span class="font-semibold">.html</span> files (multiple selection supported)</p>
+            </div>
+            <input id="fileInput" type="file" accept=".xls,.xlsx,.csv,.html,.htm" multiple class="hidden" />
+          </label>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+          <div>
+            <label for="outputFileName" class="block text-xs font-bold text-slate-600 mb-1">Output File Name</label>
+            <input id="outputFileName" type="text" value="" placeholder="merged_files.xlsx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#b21e25] focus:border-[#b21e25]" />
+          </div>
+          <button id="exportBtn" type="button" disabled class="w-full py-3 px-4 rounded-xl bg-[#b21e25] hover:bg-[#8e171d] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+            <i data-lucide="download" class="w-5 h-5"></i>
+            Download Merged Sheet (.xlsx)
+          </button>
+        </div>
+      </div>
+
+      <!-- Uploaded Files List -->
+      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-[#b21e25]"></i>
+            Added Files (In Order)
+          </h2>
+          <span id="filesCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 files</span>
+        </div>
+
+        <div id="filesList" class="flex-1 space-y-2.5 max-h-72 overflow-y-auto table-scroll pr-1">
+          <div class="h-full min-h-[180px] flex flex-col items-center justify-center text-center text-slate-400 border border-dashed border-slate-200 rounded-xl p-6">
+            <i data-lucide="inbox" class="w-9 h-9 mb-2 text-slate-300"></i>
+            <p class="text-sm font-semibold text-slate-500">No files uploaded yet</p>
+            <p class="text-xs text-slate-400 mt-1">Upload two or more Excel sheets to stack and merge them here</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Promo / Offers Rules Section -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="calendar-check-2" class="w-5 h-5 text-[#b21e25]"></i>
+            Promo Rules (Brand, Date Range & Discount %)
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Add one or more promos to automatically mark each row as <span class="font-bold text-emerald-700">Valid</span> (within date &amp; discount) or <span class="font-bold text-rose-700">Invalid</span> (outside date or different discount)</p>
+        </div>
+        <button id="addPromoBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#fdf2f2] hover:bg-[#fbe6e7] text-[#8e171d] border border-[#f5c2c5] text-sm font-bold transition shrink-0">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          Add Promo Rule
+        </button>
+      </div>
+
+      <div id="promosList" class="space-y-3">
+        <div class="text-center py-5 px-4 rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+          No promo rules added yet — click <strong>Add Promo Rule</strong> to set a brand, date range, and discount %
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-500">Merged Files</p>
+          <p id="kpiFiles" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+          <i data-lucide="files" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-500">Total Rows (Items)</p>
+          <p id="kpiRows" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          <p id="kpiPromoCounts" class="hidden text-[11px] font-bold mt-1"></p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+          <i data-lucide="list-ordered" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white border border-[#f5c2c5] rounded-2xl p-4 shadow-sm flex items-center justify-between bg-gradient-to-r from-[#fdf2f2] to-white">
+        <div>
+          <p class="text-xs font-bold text-[#8e171d]">Total Discount Amount (All)</p>
+          <p id="kpiTotalDiscount" class="text-2xl font-extrabold text-[#b21e25] mt-1">0.00</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-[#fbe6e7] text-[#b21e25] flex items-center justify-center">
+          <i data-lucide="calculator" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div id="kpiValidCard" class="bg-white border border-emerald-200 rounded-2xl p-4 shadow-sm flex items-center justify-between bg-gradient-to-r from-emerald-50/70 to-white">
+        <div>
+          <p class="text-xs font-bold text-emerald-800">Valid Promo Discount Total</p>
+          <p id="kpiValidDiscount" class="text-2xl font-extrabold text-emerald-700 mt-1">-</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Preview Table -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="table" class="w-5 h-5 text-[#b21e25]"></i>
+            Merged Sheet Preview
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div id="statusFilterGroup" class="hidden inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
+            <button type="button" data-status="all" class="status-filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">All</button>
+            <button type="button" data-status="valid" class="status-filter-btn px-3 py-1.5 rounded-lg text-emerald-700 hover:bg-white/60">Valid Only</button>
+            <button type="button" data-status="invalid" class="status-filter-btn px-3 py-1.5 rounded-lg text-rose-700 hover:bg-white/60">Invalid Only</button>
+          </div>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="searchInput" type="text" placeholder="Search by item name or code..." class="pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#b21e25] w-56 sm:w-64" />
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto table-scroll border border-slate-200 rounded-xl max-h-[460px]">
+        <table class="w-full text-xs sm:text-sm text-center border-collapse">
+          <thead class="bg-slate-100 text-slate-800 sticky top-0 z-10 border-b border-slate-300">
+            <tr>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">#</th>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Discount %</th>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap bg-[#fdf2f2] text-[#7a1217]">Discount Amount</th>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Qty</th>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Actual Net Price</th>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Consumer Price</th>
+              <th class="py-3 px-4 border-r border-slate-200 font-bold min-w-[240px]">Item Name</th>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Item Code</th>
+              <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Sales/Return Serial</th>
+              <th class="py-3 px-3 border-r border-slate-200 font-bold whitespace-nowrap">Date / Time</th>
+              <th id="thPromoStatus" class="hidden py-3 px-3 border-r border-slate-200 font-bold whitespace-nowrap bg-amber-50 text-amber-900">Promo Status</th>
+              <th class="py-3 px-2.5 font-bold whitespace-nowrap text-slate-500">Source File</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody" class="divide-y divide-slate-200 bg-white">
+            <tr>
+              <td colspan="12" class="py-12 text-slate-400 font-semibold">No data to display yet — upload Excel sheets to start merging</td>
+            </tr>
+          </tbody>
+          <tfoot id="previewFoot" class="hidden bg-[#fdf2f2] font-extrabold text-[#7a1217] border-t-2 border-[#b21e25] sticky bottom-0">
+            <tr>
+              <td class="py-3 px-2.5 border-r border-[#f5c2c5]">Total</td>
+              <td class="py-3 px-2.5 border-r border-[#f5c2c5]"></td>
+              <td id="footTotalDiscount" class="py-3 px-2.5 border-r border-[#f5c2c5] text-base">0.00</td>
+              <td colspan="9" class="py-3 px-3 text-left text-xs text-[#b21e25] font-semibold">Formula <span class="font-mono bg-white px-1.5 py-0.5 rounded border border-[#f5c2c5]">=SUM(B2:C...)</span> is added automatically in the exported Excel file</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // State
+    let uploadedFiles = []; // { id, name, branch, rows: [...], totalDiscount }
+    let promoRules = [];    // { id, brand, startDate, endDate, discountPct }
+    let searchQuery = '';
+    let statusFilter = 'all'; // 'all' | 'valid' | 'invalid'
+
+    const ALM_HEADERS = [
+      'نسبة الخصم',
+      'مبلغ الخصم',
+      'الـكـمـيـــــة',
+      '/ سعر البيع المرتجع الفعلي',
+      'سعر مستهلك',
+      'الــصـــــــنــف',
+      'كود الصنف',
+      '/ مسلسل بيع إرتجاع',
+      'التــاريخ / الوقــت'
+    ];
+
+    // DOM Elements
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const filesList = document.getElementById('filesList');
+    const filesCountBadge = document.getElementById('filesCountBadge');
+    const promosList = document.getElementById('promosList');
+    const addPromoBtn = document.getElementById('addPromoBtn');
+    const kpiFiles = document.getElementById('kpiFiles');
+    const kpiRows = document.getElementById('kpiRows');
+    const kpiPromoCounts = document.getElementById('kpiPromoCounts');
+    const kpiTotalDiscount = document.getElementById('kpiTotalDiscount');
+    const kpiValidDiscount = document.getElementById('kpiValidDiscount');
+    const previewBody = document.getElementById('previewBody');
+    const previewFoot = document.getElementById('previewFoot');
+    const footTotalDiscount = document.getElementById('footTotalDiscount');
+    const thPromoStatus = document.getElementById('thPromoStatus');
+    const statusFilterGroup = document.getElementById('statusFilterGroup');
+    const exportBtn = document.getElementById('exportBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const searchInput = document.getElementById('searchInput');
+    const outputFileName = document.getElementById('outputFileName');
+    const toastBox = document.getElementById('toastBox');
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      clearTimeout(toastTimer);
+      toastBox.textContent = msg;
+      toastBox.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg border text-sm font-semibold flex items-center gap-2 transition-all ';
+      if (type === 'error') {
+        toastBox.className += 'bg-rose-50 border-rose-200 text-rose-800';
+      } else if (type === 'info') {
+        toastBox.className += 'bg-slate-800 border-slate-700 text-white';
+      } else {
+        toastBox.className += 'bg-[#b21e25] border-[#8e171d] text-white';
+      }
+      toastBox.classList.remove('hidden');
+      toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 3500);
+    }
+
+    function normalizeHeader(str) {
+      return (str || '').toString().replace(/\s+/g, ' ').trim();
+    }
+
+    function parseNum(val) {
+      if (typeof val === 'number') {
+        if (isNaN(val)) return 0;
+        return val === 0 ? 0 : val;
+      }
+      const cleaned = (val || '').toString().replace(/,/g, '').trim();
+      if (!cleaned) return '';
+      const n = Number(cleaned);
+      if (isNaN(n)) return val;
+      return n === 0 ? 0 : n;
+    }
+
+    function parseDateTime(val) {
+      if (val instanceof Date && !isNaN(val.getTime())) return val;
+      const s = (val || '').toString().trim();
+      if (!s) return '';
+      let m = s.match(/^(\d{1,2}):(\d{2})\s+(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+      if (m) {
+        return new Date(Number(m[3]), Number(m[4]) - 1, Number(m[5]), Number(m[1]), Number(m[2]));
+      }
+      m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{2})$/);
+      if (m) {
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+      }
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2})$/);
+      if (m) {
+        const yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+        return new Date(yr, Number(m[1]) - 1, Number(m[2]), Number(m[4]), Number(m[5]));
+      }
+      return s;
+    }
+
+    function formatDateDisplay(val) {
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const mm = val.getMonth() + 1;
+        const dd = val.getDate();
+        const yy = String(val.getFullYear()).slice(-2);
+        const hh = val.getHours();
+        const min = String(val.getMinutes()).padStart(2, '0');
+        return `${mm}/${dd}/${yy} ${hh}:${min}`;
+      }
+      return (val || '').toString();
+    }
+
+    function hasActivePromoRules() {
+      return promoRules.some(r => r.startDate && r.endDate);
+    }
+
+    function evaluateRowPromo(row) {
+      const activeRules = promoRules.filter(r => r.startDate && r.endDate);
+      if (!activeRules.length) return null;
+
+      if (!(row.dateTime instanceof Date) || isNaN(row.dateTime.getTime())) {
+        return { isValid: false, label: 'Invalid', detail: 'Invalid date' };
+      }
+
+      const rowTime = row.dateTime.getTime();
+      const itemNameLower = String(row.itemName || '').toLowerCase();
+      const rowPct = Number(row.discountPct);
+
+      const brandRules = activeRules.filter(r => {
+        const b = (r.brand || '').trim().toLowerCase();
+        return !b || itemNameLower.includes(b);
+      });
+
+      if (!brandRules.length) {
+        return { isValid: false, label: 'Invalid', detail: 'Brand mismatch' };
+      }
+
+      let matchedDateRule = false;
+      for (const rule of brandRules) {
+        const [sy, sm, sd] = rule.startDate.split('-').map(Number);
+        const [ey, em, ed] = rule.endDate.split('-').map(Number);
+        const startMs = new Date(sy, sm - 1, sd, 0, 0, 0, 0).getTime();
+        const endMs = new Date(ey, em - 1, ed, 23, 59, 59, 999).getTime();
+
+        if (rowTime >= startMs && rowTime <= endMs) {
+          matchedDateRule = true;
+          const hasPctRule = rule.discountPct !== '' && rule.discountPct !== null && !isNaN(Number(rule.discountPct));
+          if (!hasPctRule) {
+            return { isValid: true, label: 'Valid', detail: 'Within promo dates' };
+          }
+          const targetPct = Number(rule.discountPct);
+          if (Math.abs(rowPct - targetPct) < 0.01) {
+            return { isValid: true, label: 'Valid', detail: `Match (${targetPct}%)` };
+          }
+        }
+      }
+
+      if (matchedDateRule) {
+        return { isValid: false, label: 'Invalid', detail: 'Different discount %' };
+      }
+      return { isValid: false, label: 'Invalid', detail: 'Outside promo dates' };
+    }
+
+    function parseHtmlXls(text) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(text, 'text/html');
+      const tables = doc.querySelectorAll('table');
+      if (!tables.length) return null;
+
+      let branch = '';
+      const extractedRows = [];
+
+      for (const table of tables) {
+        const trs = Array.from(table.querySelectorAll('tr'));
+        let headerMap = null;
+        let headerNonEmptyMap = null;
+        let headerTdCount = 0;
+        let headerNonEmptyCount = 0;
+
+        for (const tr of trs) {
+          const tds = Array.from(tr.querySelectorAll('th, td'));
+          const rawTexts = tds.map(td => normalizeHeader(td.textContent));
+          const nonEmpty = rawTexts.filter(t => t !== '');
+
+          if (!branch && nonEmpty.includes('فرع')) {
+            const idx = nonEmpty.indexOf('فرع');
+            if (idx > 0 && nonEmpty[idx - 1] !== 'All Discounts') {
+              branch = nonEmpty[idx - 1];
+            }
+          }
+
+          if (rawTexts.some(t => t.includes('مبلغ الخصم')) && rawTexts.some(t => t.includes('الصنف') || t.includes('الــصـــــــنــف'))) {
+            headerMap = {};
+            headerNonEmptyMap = {};
+            headerTdCount = tds.length;
+            headerNonEmptyCount = nonEmpty.length;
+            ALM_HEADERS.forEach((h, hIdx) => {
+              const tdIdx = rawTexts.findIndex(t => t === h || t.replace(/ـ/g, '') === h.replace(/ـ/g, ''));
+              if (tdIdx !== -1) headerMap[hIdx] = tdIdx;
+              const neIdx = nonEmpty.findIndex(t => t === h || t.replace(/ـ/g, '') === h.replace(/ـ/g, ''));
+              if (neIdx !== -1) headerNonEmptyMap[hIdx] = neIdx;
+            });
+            continue;
+          }
+
+          if (!headerMap) continue;
+          if (nonEmpty.length < 7) continue;
+
+          const joined = nonEmpty.join(' ');
+          if (
+            joined.includes('إجمالي') ||
+            joined.includes('مبلغ الخصم') ||
+            joined.includes('Page ') ||
+            joined.includes('Printed by') ||
+            joined.includes('SofTech')
+          ) {
+            continue;
+          }
+
+          const rowObj = {};
+          const useNonEmpty = nonEmpty.length === headerNonEmptyCount && headerNonEmptyCount > 0;
+          const useTdIndex = !useNonEmpty && tds.length === headerTdCount && headerMap[5] !== undefined;
+
+          ALM_HEADERS.forEach((h, hIdx) => {
+            let val = '';
+            if (useNonEmpty && headerNonEmptyMap[hIdx] !== undefined) {
+              val = nonEmpty[headerNonEmptyMap[hIdx]] || '';
+            } else if (useTdIndex && headerMap[hIdx] !== undefined) {
+              val = rawTexts[headerMap[hIdx]] || '';
+            } else if (headerNonEmptyMap[hIdx] !== undefined) {
+              val = nonEmpty[headerNonEmptyMap[hIdx]] || '';
+            }
+            rowObj[h] = val;
+          });
+
+          if (!rowObj['الــصـــــــنــف'] || rowObj['الــصـــــــنــف'] === 'الــصـــــــنــف') continue;
+
+          extractedRows.push({
+            discountPct: parseNum(rowObj['نسبة الخصم']),
+            discountAmt: parseNum(rowObj['مبلغ الخصم']),
+            qty: parseNum(rowObj['الـكـمـيـــــة']),
+            actualReturnPrice: parseNum(rowObj['/ سعر البيع المرتجع الفعلي']),
+            consumerPrice: parseNum(rowObj['سعر مستهلك']),
+            itemName: rowObj['الــصـــــــنــف'],
+            itemCode: parseNum(rowObj['كود الصنف']),
+            serialNo: parseNum(rowObj['/ مسلسل بيع إرتجاع']),
+            dateTime: parseDateTime(rowObj['التــاريخ / الوقــت'])
+          });
+        }
+      }
+
+      return { branch, rows: extractedRows };
+    }
+
+    function parseSheetJsWorkbook(arrayBuffer) {
+      const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+      const sheetName = wb.SheetNames[0];
+      const ws = wb.Sheets[sheetName];
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+      let branch = '';
+      let headerIdx = -1;
+      let colMap = {};
+
+      for (let r = 0; r < aoa.length; r++) {
+        const row = aoa[r].map(c => normalizeHeader(c));
+        const nonEmpty = row.filter(Boolean);
+        if (!branch && nonEmpty.includes('فرع')) {
+          const idx = nonEmpty.indexOf('فرع');
+          if (idx > 0 && nonEmpty[idx - 1] !== 'All Discounts') branch = nonEmpty[idx - 1];
+        }
+        if (row.some(t => t.includes('مبلغ الخصم')) && row.some(t => t.includes('الصنف') || t.includes('الــصـــــــنــف'))) {
+          headerIdx = r;
+          ALM_HEADERS.forEach((h, hIdx) => {
+            const cIdx = row.findIndex(t => t === h || t.replace(/ـ/g, '') === h.replace(/ـ/g, ''));
+            if (cIdx !== -1) colMap[hIdx] = cIdx;
+          });
+          break;
+        }
+      }
+
+      if (headerIdx === -1) return { branch, rows: [] };
+
+      const extractedRows = [];
+      for (let r = headerIdx + 1; r < aoa.length; r++) {
+        const row = aoa[r];
+        const joined = row.map(c => String(c || '')).join(' ');
+        if (!joined.trim()) continue;
+        if (
+          joined.includes('إجمالي') ||
+          joined.includes('مبلغ الخصم') ||
+          joined.includes('Page ') ||
+          joined.includes('Printed by') ||
+          joined.includes('SofTech')
+        ) continue;
+
+        const itemName = normalizeHeader(row[colMap[5]]);
+        if (!itemName) continue;
+
+        extractedRows.push({
+          discountPct: parseNum(row[colMap[0]]),
+          discountAmt: parseNum(row[colMap[1]]),
+          qty: parseNum(row[colMap[2]]),
+          actualReturnPrice: parseNum(row[colMap[3]]),
+          consumerPrice: parseNum(row[colMap[4]]),
+          itemName: itemName,
+          itemCode: parseNum(row[colMap[6]]),
+          serialNo: parseNum(row[colMap[7]]),
+          dateTime: parseDateTime(row[colMap[8]])
+        });
+      }
+
+      return { branch, rows: extractedRows };
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+
+      let addedCount = 0;
+      for (const file of files) {
+        try {
+          const buf = await file.arrayBuffer();
+          const headText = new TextDecoder('utf-8').decode(buf.slice(0, 512));
+          let parsed = null;
+
+          const headLower = headText.toLowerCase();
+          const nameLower = file.name.toLowerCase();
+          if (nameLower.endsWith('.html') || nameLower.endsWith('.htm') || headLower.includes('<html') || headLower.includes('<table') || headLower.includes('<title')) {
+            const fullText = new TextDecoder('utf-8').decode(buf);
+            parsed = parseHtmlXls(fullText);
+          } else {
+            parsed = parseSheetJsWorkbook(buf);
+          }
+
+          if (!parsed || !parsed.rows.length) {
+            showToast(`No matching rows found in: ${file.name}`, 'error');
+            continue;
+          }
+
+          const totalDiscount = parsed.rows.reduce((sum, r) => sum + (Number(r.discountAmt) || 0), 0);
+          uploadedFiles.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            name: file.name,
+            branch: parsed.branch,
+            rows: parsed.rows,
+            totalDiscount
+          });
+          addedCount++;
+        } catch (err) {
+          console.error(err);
+          showToast(`Failed to read file: ${file.name}`, 'error');
+        }
+      }
+
+      if (addedCount > 0) {
+        showToast(`Added ${addedCount} ${addedCount === 1 ? 'file' : 'files'} successfully`);
+        renderAll();
+      }
+      fileInput.value = '';
+    }
+
+    function moveFile(id, dir) {
+      const idx = uploadedFiles.findIndex(f => f.id === id);
+      if (idx === -1) return;
+      const target = idx + dir;
+      if (target < 0 || target >= uploadedFiles.length) return;
+      const temp = uploadedFiles[idx];
+      uploadedFiles[idx] = uploadedFiles[target];
+      uploadedFiles[target] = temp;
+      renderAll();
+    }
+
+    function removeFile(id) {
+      uploadedFiles = uploadedFiles.filter(f => f.id !== id);
+      renderAll();
+    }
+
+    function addPromoRule() {
+      promoRules.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        brand: '',
+        startDate: '',
+        endDate: '',
+        discountPct: ''
+      });
+      renderPromos();
+      renderTableAndKpis();
+    }
+
+    function updatePromoField(id, field, value) {
+      const rule = promoRules.find(r => r.id === id);
+      if (!rule) return;
+      rule[field] = value;
+      renderTableAndKpis();
+    }
+
+    function removePromoRule(id) {
+      promoRules = promoRules.filter(r => r.id !== id);
+      if (!hasActivePromoRules()) statusFilter = 'all';
+      renderPromos();
+      renderTableAndKpis();
+    }
+
+    function renderPromos() {
+      if (!promoRules.length) {
+        promosList.innerHTML = `
+          <div class="text-center py-5 px-4 rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+            No promo rules added yet — click <strong>Add Promo Rule</strong> to set a brand, date range, and discount %
+          </div>`;
+      } else {
+        promosList.innerHTML = promoRules.map((rule) => `
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Brand Name (Optional)</label>
+              <input type="text" value="${rule.brand}" oninput="updatePromoField('${rule.id}', 'brand', this.value)" placeholder="e.g. BIONNEX" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#b21e25]" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Start Date</label>
+              <input type="date" value="${rule.startDate}" onchange="updatePromoField('${rule.id}', 'startDate', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#b21e25]" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">End Date</label>
+              <input type="date" value="${rule.endDate}" onchange="updatePromoField('${rule.id}', 'endDate', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#b21e25]" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Discount %</label>
+              <input type="number" step="0.01" value="${rule.discountPct}" oninput="updatePromoField('${rule.id}', 'discountPct', this.value)" placeholder="e.g. 50" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#b21e25]" />
+            </div>
+            <div class="sm:col-span-1 flex justify-end">
+              <button type="button" onclick="removePromoRule('${rule.id}')" title="Delete Rule" class="p-2 rounded-lg text-rose-600 hover:bg-rose-100 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderFilesList() {
+      filesCountBadge.textContent = `${uploadedFiles.length} ${uploadedFiles.length === 1 ? 'file' : 'files'}`;
+      clearAllBtn.classList.toggle('hidden', uploadedFiles.length === 0 && promoRules.length === 0);
+
+      if (!uploadedFiles.length) {
+        filesList.innerHTML = `
+          <div class="h-full min-h-[180px] flex flex-col items-center justify-center text-center text-slate-400 border border-dashed border-slate-200 rounded-xl p-6">
+            <i data-lucide="inbox" class="w-9 h-9 mb-2 text-slate-300"></i>
+            <p class="text-sm font-semibold text-slate-500">No files uploaded yet</p>
+            <p class="text-xs text-slate-400 mt-1">Upload two or more Excel sheets to stack and merge them here</p>
+          </div>`;
+      } else {
+        filesList.innerHTML = uploadedFiles.map((f, idx) => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100/80 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-[#b21e25] text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="text-sm font-bold text-slate-800 truncate">${f.name}</p>
+                  ${f.branch ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#fbe6e7] text-[#8e171d]">${f.branch}</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${f.rows.length} rows • Discount Total: <span class="font-bold text-slate-700">${f.totalDiscount.toFixed(2)}</span></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveFile('${f.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="Move Up" class="p-1.5 rounded-lg text-slate-600 hover:bg-white disabled:opacity-30 transition">
+                <i data-lucide="arrow-up" class="w-4 h-4"></i>
+              </button>
+              <button type="button" onclick="moveFile('${f.id}', 1)" ${idx === uploadedFiles.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1.5 rounded-lg text-slate-600 hover:bg-white disabled:opacity-30 transition">
+                <i data-lucide="arrow-down" class="w-4 h-4"></i>
+              </button>
+              <button type="button" onclick="removeFile('${f.id}')" title="Remove" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderTableAndKpis() {
+      const promoActive = hasActivePromoRules();
+      const allRows = uploadedFiles.flatMap(f =>
+        f.rows.map(r => ({
+          ...r,
+          sourceFile: f.name,
+          promoEval: promoActive ? evaluateRowPromo(r) : null
+        }))
+      );
+
+      const grandTotal = allRows.reduce((s, r) => s + (Number(r.discountAmt) || 0), 0);
+      const validRows = allRows.filter(r => r.promoEval && r.promoEval.isValid);
+      const invalidRows = allRows.filter(r => r.promoEval && !r.promoEval.isValid);
+      const validTotal = validRows.reduce((s, r) => s + (Number(r.discountAmt) || 0), 0);
+
+      kpiFiles.textContent = uploadedFiles.length;
+      kpiRows.textContent = allRows.length;
+      kpiTotalDiscount.textContent = grandTotal.toFixed(2);
+      kpiValidDiscount.textContent = promoActive ? validTotal.toFixed(2) : '-';
+
+      if (promoActive && allRows.length) {
+        kpiPromoCounts.classList.remove('hidden');
+        kpiPromoCounts.innerHTML = `<span class="text-emerald-700">Valid: ${validRows.length}</span> • <span class="text-rose-600">Invalid: ${invalidRows.length}</span>`;
+      } else {
+        kpiPromoCounts.classList.add('hidden');
+      }
+
+      thPromoStatus.classList.toggle('hidden', !promoActive);
+      statusFilterGroup.classList.toggle('hidden', !promoActive);
+      exportBtn.disabled = allRows.length === 0;
+
+      document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        const active = btn.dataset.status === statusFilter;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('shadow-sm', active);
+      });
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = allRows.filter(r => {
+        if (promoActive && statusFilter === 'valid' && (!r.promoEval || !r.promoEval.isValid)) return false;
+        if (promoActive && statusFilter === 'invalid' && (!r.promoEval || r.promoEval.isValid)) return false;
+        if (!q) return true;
+        return (
+          String(r.itemName).toLowerCase().includes(q) ||
+          String(r.itemCode).toLowerCase().includes(q) ||
+          String(r.serialNo).toLowerCase().includes(q)
+        );
+      });
+
+      const colSpanCount = promoActive ? 12 : 11;
+      if (!filtered.length) {
+        previewBody.innerHTML = `
+          <tr>
+            <td colspan="${colSpanCount}" class="py-12 text-slate-400 font-semibold">
+              ${allRows.length ? 'No matching rows found for your search or filter' : 'No data to display yet — upload Excel sheets to start merging'}
+            </td>
+          </tr>`;
+        previewFoot.classList.add('hidden');
+      } else {
+        previewBody.innerHTML = filtered.map((r, i) => {
+          const statusTd = promoActive
+            ? `<td class="py-2.5 px-2.5 border-r border-slate-200 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold ${r.promoEval.isValid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}" title="${r.promoEval.detail}">
+                  ${r.promoEval.label}
+                </span>
+                <div class="text-[10px] text-slate-500 mt-0.5">${r.promoEval.detail}</div>
+              </td>`
+            : '';
+
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-2.5 px-2.5 border-r border-slate-200 text-slate-400 font-semibold">${i + 1}</td>
+              <td class="py-2.5 px-2.5 border-r border-slate-200 font-semibold">${r.discountPct}</td>
+              <td class="py-2.5 px-2.5 border-r border-slate-200 font-bold text-[#8e171d] bg-[#fdf2f2]/70">${r.discountAmt}</td>
+              <td class="py-2.5 px-2.5 border-r border-slate-200 font-semibold">${r.qty}</td>
+              <td class="py-2.5 px-2.5 border-r border-slate-200 font-semibold">${r.actualReturnPrice}</td>
+              <td class="py-2.5 px-2.5 border-r border-slate-200 font-semibold">${r.consumerPrice}</td>
+              <td class="py-2.5 px-4 border-r border-slate-200 font-bold text-slate-800">${r.itemName}</td>
+              <td class="py-2.5 px-2.5 border-r border-slate-200 font-semibold">${r.itemCode}</td>
+              <td class="py-2.5 px-2.5 border-r border-slate-200 font-semibold">${r.serialNo}</td>
+              <td class="py-2.5 px-3 border-r border-slate-200 font-semibold whitespace-nowrap">${formatDateDisplay(r.dateTime)}</td>
+              ${statusTd}
+              <td class="py-2.5 px-2.5 text-xs text-slate-500 whitespace-nowrap">${r.sourceFile}</td>
+            </tr>
+          `;
+        }).join('');
+        previewFoot.classList.remove('hidden');
+        const filteredTotal = filtered.reduce((s, r) => s + (Number(r.discountAmt) || 0), 0);
+        footTotalDiscount.textContent = filteredTotal.toFixed(2);
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderFilesList();
+      renderPromos();
+      renderTableAndKpis();
+    }
+
+    async function exportMergedExcel() {
+      const promoActive = hasActivePromoRules();
+      const allRows = uploadedFiles.flatMap(f =>
+        f.rows.map(r => ({
+          ...r,
+          promoEval: promoActive ? evaluateRowPromo(r) : null
+        }))
+      );
+      if (!allRows.length) return;
+
+      exportBtn.disabled = true;
+      exportBtn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Generating Excel file...`;
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        const workbook = new ExcelJS.Workbook();
+        const ws = workbook.addWorksheet('Merged', {
+          views: [{ rightToLeft: true }]
+        });
+
+        const colWidths = [
+          5.5,  // A
+          4.5,  // B
+          4.5,  // C
+          6.5,  // D
+          9.0,  // E
+          4.5,  // F
+          5.0,  // G
+          6.0,  // H
+          6.0,  // I
+          5.0,  // J
+          8.5,  // K
+          4.0,  // L
+          7.0,  // M
+          8.5,  // N
+          15.5  // O
+        ];
+        if (promoActive) {
+          colWidths.push(12.0); // P: Promo Status
+          colWidths.push(20.0); // Q: Note
+        }
+        colWidths.forEach((w, idx) => {
+          ws.getColumn(idx + 1).width = w;
+        });
+
+        const thinBorder = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        };
+        const baseFont = { name: 'Arial', size: 10, bold: true };
+        const centerAlign = { horizontal: 'center', vertical: 'center', wrapText: true };
+
+        // Row 1: Headers
+        const headerRow = ws.getRow(1);
+        headerRow.height = 51;
+        ws.getCell('A1').value = 'نسبة الخصم';
+        ws.getCell('B1').value = 'مبلغ الخصم';
+        ws.getCell('D1').value = 'الـكـمـيـــــة';
+        ws.getCell('E1').value = '/ سعر البيع المرتجع الفعلي';
+        ws.getCell('F1').value = 'سعر مستهلك';
+        ws.getCell('H1').value = 'الــصـــــــنــف';
+        ws.getCell('M1').value = 'كود الصنف';
+        ws.getCell('N1').value = '/ مسلسل بيع إرتجاع';
+        ws.getCell('O1').value = 'التــاريخ / الوقــت';
+        if (promoActive) {
+          ws.getCell('P1').value = 'Promo Status';
+          ws.getCell('Q1').value = 'Evaluation Note';
+        }
+
+        ws.mergeCells('B1:C1');
+        ws.mergeCells('F1:G1');
+        ws.mergeCells('H1:L1');
+
+        const maxCol = promoActive ? 17 : 15;
+        for (let c = 1; c <= maxCol; c++) {
+          const cell = ws.getCell(1, c);
+          cell.font = baseFont;
+          cell.alignment = centerAlign;
+          cell.border = thinBorder;
+        }
+
+        // Data Rows
+        let grandTotal = 0;
+        let validTotal = 0;
+        allRows.forEach((r, idx) => {
+          const rowNum = idx + 2;
+          const row = ws.getRow(rowNum);
+          row.height = 38.25;
+
+          const discAmt = Number(r.discountAmt) || 0;
+          grandTotal += discAmt;
+          if (r.promoEval && r.promoEval.isValid) validTotal += discAmt;
+
+          ws.getCell(rowNum, 1).value = r.discountPct;
+          ws.getCell(rowNum, 2).value = r.discountAmt;
+          ws.getCell(rowNum, 4).value = r.qty;
+          ws.getCell(rowNum, 5).value = r.actualReturnPrice;
+          ws.getCell(rowNum, 6).value = r.consumerPrice;
+          ws.getCell(rowNum, 8).value = r.itemName;
+          ws.getCell(rowNum, 13).value = r.itemCode;
+          ws.getCell(rowNum, 14).value = r.serialNo;
+          ws.getCell(rowNum, 15).value = r.dateTime;
+
+          if (promoActive && r.promoEval) {
+            ws.getCell(rowNum, 16).value = r.promoEval.label;
+            ws.getCell(rowNum, 17).value = r.promoEval.detail;
+          }
+
+          ws.mergeCells(`B${rowNum}:C${rowNum}`);
+          ws.mergeCells(`F${rowNum}:G${rowNum}`);
+          ws.mergeCells(`H${rowNum}:L${rowNum}`);
+
+          for (let c = 1; c <= maxCol; c++) {
+            const cell = ws.getCell(rowNum, c);
+            cell.font = baseFont;
+            cell.alignment = centerAlign;
+            cell.border = thinBorder;
+          }
+          if (promoActive && r.promoEval) {
+            const statusCell = ws.getCell(rowNum, 16);
+            if (r.promoEval.isValid) {
+              statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+              statusCell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF065F46' } };
+            } else {
+              statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+              statusCell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF991B1B' } };
+            }
+          }
+          if (r.dateTime instanceof Date) {
+            ws.getCell(rowNum, 15).numFmt = 'm/d/yy h:mm';
+          }
+        });
+
+        // Total Row at bottom
+        const lastDataRow = allRows.length + 1;
+        const totalRowNum = allRows.length + 2;
+        ws.mergeCells(`B${totalRowNum}:C${totalRowNum}`);
+        const totalCell = ws.getCell(`B${totalRowNum}`);
+        totalCell.value = { formula: `SUM(B2:C${lastDataRow})`, result: Number(grandTotal.toFixed(2)) };
+        totalCell.font = { name: 'Arial', size: 11, bold: true };
+        totalCell.alignment = { horizontal: 'center', vertical: 'center' };
+        totalCell.border = { top: { style: 'thin' } };
+        ws.getCell(`C${totalRowNum}`).border = { top: { style: 'thin' } };
+
+        if (promoActive) {
+          const validRowNum = totalRowNum + 1;
+          ws.getCell(`A${validRowNum}`).value = 'Valid Promo Total';
+          ws.getCell(`A${validRowNum}`).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF065F46' } };
+          ws.mergeCells(`B${validRowNum}:C${validRowNum}`);
+          const validCell = ws.getCell(`B${validRowNum}`);
+          validCell.value = { formula: `SUMIF(P2:P${lastDataRow},"Valid",B2:B${lastDataRow})`, result: Number(validTotal.toFixed(2)) };
+          validCell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF065F46' } };
+          validCell.alignment = { horizontal: 'center', vertical: 'center' };
+          validCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+        }
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        let fname = (outputFileName.value || 'merged_files.xlsx').trim();
+        if (!fname.toLowerCase().endsWith('.xlsx')) fname += '.xlsx';
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        showToast(`Downloaded ${fname} successfully!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error generating Excel file', 'error');
+      } finally {
+        exportBtn.disabled = false;
+        exportBtn.innerHTML = `<i data-lucide="download" class="w-5 h-5"></i> Download Merged Sheet (.xlsx)`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    // Event Listeners
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drop-active');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    addPromoBtn.addEventListener('click', addPromoRule);
+
+    document.querySelectorAll('.status-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        statusFilter = btn.dataset.status;
+        renderTableAndKpis();
+      });
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderTableAndKpis();
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      uploadedFiles = [];
+      promoRules = [];
+      searchQuery = '';
+      statusFilter = 'all';
+      searchInput.value = '';
+      renderAll();
+      showToast('Cleared all files and promo rules', 'info');
+    });
+
+    exportBtn.addEventListener('click', exportMergedExcel);
+
+    // Initial render
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
