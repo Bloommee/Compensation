@@ -215,7 +215,7 @@
               <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Item Code</th>
               <th class="py-3 px-2.5 border-r border-slate-200 font-bold whitespace-nowrap">Sales/Return Serial</th>
               <th class="py-3 px-3 border-r border-slate-200 font-bold whitespace-nowrap">Date / Time</th>
-              <th id="thPromoStatus" class="hidden py-3 px-3 border-r border-slate-200 font-bold whitespace-nowrap bg-amber-50 text-amber-900">Promo Status</th>
+              <th id="thPromoStatus" class="hidden py-3 px-3 border-r border-slate-200 font-bold whitespace-nowrap bg-amber-50 text-amber-900">Offer Status</th>
               <th class="py-3 px-2.5 font-bold whitespace-nowrap text-slate-500">Source File</th>
             </tr>
           </thead>
@@ -352,7 +352,7 @@
       if (!activeRules.length) return null;
 
       if (!(row.dateTime instanceof Date) || isNaN(row.dateTime.getTime())) {
-        return { isValid: false, label: 'Invalid', detail: 'Invalid date' };
+        return { isValid: false, label: 'different date', detail: 'Invalid date' };
       }
 
       const rowTime = row.dateTime.getTime();
@@ -365,33 +365,51 @@
       });
 
       if (!brandRules.length) {
-        return { isValid: false, label: 'Invalid', detail: 'Brand mismatch' };
+        return { isValid: false, label: 'brand mismatch', detail: 'Brand mismatch' };
       }
 
-      let matchedDateRule = false;
+      let anyDateMatch = false;
+      let anyPctMatch = false;
+      let anyHasPctRule = false;
+
       for (const rule of brandRules) {
         const [sy, sm, sd] = rule.startDate.split('-').map(Number);
         const [ey, em, ed] = rule.endDate.split('-').map(Number);
         const startMs = new Date(sy, sm - 1, sd, 0, 0, 0, 0).getTime();
         const endMs = new Date(ey, em - 1, ed, 23, 59, 59, 999).getTime();
 
-        if (rowTime >= startMs && rowTime <= endMs) {
-          matchedDateRule = true;
-          const hasPctRule = rule.discountPct !== '' && rule.discountPct !== null && !isNaN(Number(rule.discountPct));
-          if (!hasPctRule) {
-            return { isValid: true, label: 'Valid', detail: 'Within promo dates' };
-          }
-          const targetPct = Number(rule.discountPct);
-          if (Math.abs(rowPct - targetPct) < 0.01) {
-            return { isValid: true, label: 'Valid', detail: `Match (${targetPct}%)` };
-          }
+        const dateOk = rowTime >= startMs && rowTime <= endMs;
+        const hasPctRule = rule.discountPct !== '' && rule.discountPct !== null && !isNaN(Number(rule.discountPct));
+        const targetPct = hasPctRule ? Number(rule.discountPct) : null;
+        const pctOk = !hasPctRule || Math.abs(rowPct - targetPct) < 0.01;
+
+        if (hasPctRule) anyHasPctRule = true;
+        if (dateOk) anyDateMatch = true;
+        if (hasPctRule && pctOk) anyPctMatch = true;
+
+        if (dateOk && pctOk) {
+          return {
+            isValid: true,
+            label: 'Valid',
+            detail: hasPctRule ? `Match (${targetPct}%)` : 'Within promo dates'
+          };
         }
       }
 
-      if (matchedDateRule) {
-        return { isValid: false, label: 'Invalid', detail: 'Different discount %' };
+      if (anyDateMatch && anyHasPctRule && !anyPctMatch) {
+        return { isValid: false, label: 'valid date & different discount', detail: 'valid date & different discount' };
       }
-      return { isValid: false, label: 'Invalid', detail: 'Outside promo dates' };
+      if (!anyDateMatch && anyHasPctRule && anyPctMatch) {
+        return { isValid: false, label: 'valid discount & different date', detail: 'valid discount & different date' };
+      }
+      if (!anyDateMatch && !anyHasPctRule) {
+        return { isValid: false, label: 'different date', detail: 'different date' };
+      }
+      return {
+        isValid: false,
+        label: 'different date & different discount',
+        detail: 'different date & different discount'
+      };
     }
 
     function parseHtmlXls(text) {
@@ -776,7 +794,7 @@
                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold ${r.promoEval.isValid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}" title="${r.promoEval.detail}">
                   ${r.promoEval.label}
                 </span>
-                <div class="text-[10px] text-slate-500 mt-0.5">${r.promoEval.detail}</div>
+                ${r.promoEval.isValid ? `<div class="text-[10px] text-slate-500 mt-0.5">${r.promoEval.detail}</div>` : ''}
               </td>`
             : '';
 
@@ -849,7 +867,7 @@
           15.5  // O
         ];
         if (promoActive) {
-          colWidths.push(12.0); // P: Promo Status
+          colWidths.push(32.0); // P: Offer Status
           colWidths.push(20.0); // Q: Note
         }
         colWidths.forEach((w, idx) => {
@@ -878,7 +896,7 @@
         ws.getCell('N1').value = '/ مسلسل بيع إرتجاع';
         ws.getCell('O1').value = 'التــاريخ / الوقــت';
         if (promoActive) {
-          ws.getCell('P1').value = 'Promo Status';
+          ws.getCell('P1').value = 'Offer Status';
           ws.getCell('Q1').value = 'Evaluation Note';
         }
 
