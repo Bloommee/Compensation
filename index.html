@@ -653,6 +653,130 @@
       renderTableAndKpis();
     }
 
+    function fixRowPromo(fileId, rowIdx, mode) {
+      const file = uploadedFiles.find(f => f.id === fileId);
+      if (!file || !file.rows[rowIdx]) return;
+      const row = file.rows[rowIdx];
+
+      const activeRules = promoRules.filter(r => r.startDate && r.endDate);
+      if (!activeRules.length) return;
+
+      const itemNameLower = String(row.itemName || '').toLowerCase();
+      const brandRules = activeRules.filter(r => {
+        const b = (r.brand || '').trim().toLowerCase();
+        return !b || itemNameLower.includes(b);
+      });
+
+      if (!brandRules.length) {
+        showToast('No matching promo rule found for this brand', 'error');
+        return;
+      }
+
+      const rowHasValidDate = row.dateTime instanceof Date && !isNaN(row.dateTime.getTime());
+      const rowTime = rowHasValidDate ? row.dateTime.getTime() : null;
+      const rowPct = Number(row.discountPct);
+
+      // Choose the best matching rule for the requested fix mode
+      let chosenRule = null;
+      for (const rule of brandRules) {
+        const [sy, sm, sd] = rule.startDate.split('-').map(Number);
+        const [ey, em, ed] = rule.endDate.split('-').map(Number);
+        const startMs = new Date(sy, sm - 1, sd, 0, 0, 0, 0).getTime();
+        const endMs = new Date(ey, em - 1, ed, 23, 59, 59, 999).getTime();
+        const dateOk = rowHasValidDate && rowTime >= startMs && rowTime <= endMs;
+        const hasPctRule = rule.discountPct !== '' && rule.discountPct !== null && !isNaN(Number(rule.discountPct));
+        const pctOk = !hasPctRule || Math.abs(rowPct - Number(rule.discountPct)) < 0.01;
+        if (mode === 'date' && hasPctRule && pctOk) {
+          chosenRule = rule;
+          break;
+        }
+        if (mode === 'discount' && dateOk && hasPctRule) {
+          chosenRule = rule;
+          break;
+        }
+      }
+      if (!chosenRule) chosenRule = brandRules[0];
+
+      const changes = [];
+
+      if (mode === 'date') {
+        const [sy, sm, sd] = chosenRule.startDate.split('-').map(Number);
+        const [ey, em, ed] = chosenRule.endDate.split('-').map(Number);
+        const startMs = new Date(sy, sm - 1, sd, 0, 0, 0, 0).getTime();
+        const endMs = new Date(ey, em - 1, ed, 23, 59, 59, 999).getTime();
+
+        if (!rowHasValidDate) {
+          row.dateTime = new Date(sy, sm - 1, sd, 12, 0, 0, 0);
+          changes.push(`date → ${formatDateDisplay(row.dateTime)}`);
+        } else if (rowTime < startMs) {
+          row.dateTime = new Date(
+            sy, sm - 1, sd,
+            row.dateTime.getHours(),
+            row.dateTime.getMinutes(),
+            row.dateTime.getSeconds(),
+            row.dateTime.getMilliseconds()
+          );
+          changes.push(`date → ${formatDateDisplay(row.dateTime)}`);
+        } else if (rowTime > endMs) {
+          row.dateTime = new Date(
+            ey, em - 1, ed,
+            row.dateTime.getHours(),
+            row.dateTime.getMinutes(),
+            row.dateTime.getSeconds(),
+            row.dateTime.getMilliseconds()
+          );
+          changes.push(`date → ${formatDateDisplay(row.dateTime)}`);
+        }
+      } else if (mode === 'discount') {
+        const hasPctRule = chosenRule.discountPct !== '' && chosenRule.discountPct !== null && !isNaN(Number(chosenRule.discountPct));
+        if (hasPctRule) {
+          const targetPct = Number(chosenRule.discountPct);
+          if (isNaN(rowPct) || Math.abs(rowPct - targetPct) >= 0.01) {
+            const cPrice = Number(row.consumerPrice);
+            const q = Number(row.qty);
+            const oldActual = Number(row.actualReturnPrice);
+            const oldDiscAmt = Number(row.discountAmt);
+
+            if (!isNaN(cPrice) && cPrice > 0 && !isNaN(q) && q !== 0) {
+              const newDiscAmt = Number((cPrice * q * (targetPct / 100)).toFixed(2));
+              const oldPctVal = isNaN(rowPct) ? 0 : rowPct;
+              const expectedTotal = cPrice * q * (1 - oldPctVal / 100);
+              const expectedUnit = cPrice * (1 - oldPctVal / 100);
+              const isUnitBased = !isNaN(oldActual) && Math.abs(q) !== 1 &&
+                Math.abs(oldActual - expectedUnit) < Math.abs(oldActual - expectedTotal);
+
+              row.discountAmt = newDiscAmt;
+              row.actualReturnPrice = isUnitBased
+                ? Number((cPrice * (1 - targetPct / 100)).toFixed(2))
+                : Number((cPrice * q - newDiscAmt).toFixed(2));
+            } else {
+              let gross = NaN;
+              if (!isNaN(rowPct) && rowPct < 100 && !isNaN(oldActual) && oldActual !== 0) {
+                gross = oldActual / (1 - rowPct / 100);
+              } else if (!isNaN(rowPct) && rowPct > 0 && !isNaN(oldDiscAmt) && oldDiscAmt !== 0) {
+                gross = oldDiscAmt / (rowPct / 100);
+              }
+              if (!isNaN(gross)) {
+                const newDiscAmt = Number((gross * (targetPct / 100)).toFixed(2));
+                row.discountAmt = newDiscAmt;
+                row.actualReturnPrice = Number((gross - newDiscAmt).toFixed(2));
+              }
+            }
+
+            row.discountPct = targetPct;
+            file.totalDiscount = file.rows.reduce((sum, r) => sum + (Number(r.discountAmt) || 0), 0);
+            changes.push(`discount → ${targetPct}%`);
+          }
+        }
+      }
+
+      renderFilesList();
+      renderTableAndKpis();
+      if (changes.length) {
+        showToast(`Fixed ${changes.join(', ')}`);
+      }
+    }
+
     function renderPromos() {
       if (!promoRules.length) {
         promosList.innerHTML = `
@@ -732,8 +856,10 @@
     function renderTableAndKpis() {
       const promoActive = hasActivePromoRules();
       const allRows = uploadedFiles.flatMap(f =>
-        f.rows.map(r => ({
+        f.rows.map((r, rowIdx) => ({
           ...r,
+          fileId: f.id,
+          rowIdx,
           sourceFile: f.name,
           promoEval: promoActive ? evaluateRowPromo(r) : null
         }))
@@ -796,11 +922,21 @@
                 <div class="text-[10px] text-slate-500 mt-0.5">${r.promoEval.detail}</div>`;
             } else {
               const parts = r.promoEval.label.split(' & ');
-              statusBadgeHtml = `<div class="inline-flex flex-wrap items-center justify-center gap-1">` +
+              const canFix = r.promoEval.label !== 'brand mismatch';
+              const needsDateFix = canFix && r.promoEval.label.includes('different date');
+              const needsDiscountFix = canFix && r.promoEval.label.includes('different discount');
+              const fixBtnHtml = (needsDateFix
+                ? `<button type="button" onclick="fixRowPromo('${r.fileId}', ${r.rowIdx}, 'date')" title="Fix invalid date" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-[11px] font-bold transition shrink-0"><i data-lucide="calendar-check" class="w-3 h-3"></i>Fix Date</button>`
+                : '') +
+                (needsDiscountFix
+                  ? `<button type="button" onclick="fixRowPromo('${r.fileId}', ${r.rowIdx}, 'discount')" title="Fix invalid discount %" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold transition shrink-0"><i data-lucide="percent" class="w-3 h-3"></i>Fix Discount</button>`
+                  : '');
+              statusBadgeHtml = `<div class="inline-flex flex-wrap items-center justify-center gap-1.5">` +
                 parts.map(part => {
                   const isPartValid = part.toLowerCase().startsWith('valid');
                   return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-extrabold ${isPartValid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${part}</span>`;
                 }).join('') +
+                fixBtnHtml +
                 `</div>`;
             }
           }
