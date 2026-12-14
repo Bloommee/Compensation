@@ -326,19 +326,23 @@
       m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2})$/);
       if (m) {
         const yr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
-        return new Date(yr, Number(m[1]) - 1, Number(m[2]), Number(m[4]), Number(m[5]));
+        const p1 = Number(m[1]);
+        const p2 = Number(m[2]);
+        const day = p1 > 12 ? p1 : (p2 > 12 ? p2 : p1);
+        const month = p1 > 12 ? p2 : (p2 > 12 ? p1 : p2);
+        return new Date(yr, month - 1, day, Number(m[4]), Number(m[5]));
       }
       return s;
     }
 
     function formatDateDisplay(val) {
       if (val instanceof Date && !isNaN(val.getTime())) {
-        const mm = val.getMonth() + 1;
-        const dd = val.getDate();
-        const yy = String(val.getFullYear()).slice(-2);
-        const hh = val.getHours();
+        const dd = String(val.getDate()).padStart(2, '0');
+        const mm = String(val.getMonth() + 1).padStart(2, '0');
+        const yyyy = val.getFullYear();
+        const hh = String(val.getHours()).padStart(2, '0');
         const min = String(val.getMinutes()).padStart(2, '0');
-        return `${mm}/${dd}/${yy} ${hh}:${min}`;
+        return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
       }
       return (val || '').toString();
     }
@@ -980,6 +984,7 @@
       const allRows = uploadedFiles.flatMap(f =>
         f.rows.map(r => ({
           ...r,
+          sourceFile: f.name,
           promoEval: promoActive ? evaluateRowPromo(r) : null
         }))
       );
@@ -1010,12 +1015,13 @@
           4.0,  // L
           7.0,  // M
           8.5,  // N
-          15.5  // O
+          18.0  // O
         ];
         if (promoActive) {
           colWidths.push(32.0); // P: Offer Status
           colWidths.push(20.0); // Q: Note
         }
+        colWidths.push(24.0); // Last col: Source File
         colWidths.forEach((w, idx) => {
           ws.getColumn(idx + 1).width = w;
         });
@@ -1045,12 +1051,14 @@
           ws.getCell('P1').value = 'Offer Status';
           ws.getCell('Q1').value = 'Evaluation Note';
         }
+        const sourceCol = promoActive ? 18 : 16;
+        ws.getCell(1, sourceCol).value = 'Source File';
 
         ws.mergeCells('B1:C1');
         ws.mergeCells('F1:G1');
         ws.mergeCells('H1:L1');
 
-        const maxCol = promoActive ? 17 : 15;
+        const maxCol = sourceCol;
         for (let c = 1; c <= maxCol; c++) {
           const cell = ws.getCell(1, c);
           cell.font = baseFont;
@@ -1084,6 +1092,7 @@
             ws.getCell(rowNum, 16).value = r.promoEval.label;
             ws.getCell(rowNum, 17).value = r.promoEval.detail;
           }
+          ws.getCell(rowNum, sourceCol).value = r.sourceFile;
 
           ws.mergeCells(`B${rowNum}:C${rowNum}`);
           ws.mergeCells(`F${rowNum}:G${rowNum}`);
@@ -1125,7 +1134,7 @@
             }
           }
           if (r.dateTime instanceof Date) {
-            ws.getCell(rowNum, 15).numFmt = 'm/d/yy h:mm';
+            ws.getCell(rowNum, 15).numFmt = 'dd/mm/yyyy h:mm';
           }
         });
 
