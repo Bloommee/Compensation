@@ -168,10 +168,11 @@
         </div>
       </div>
 
-      <div id="kpiValidCard" class="bg-white border border-emerald-200 rounded-2xl p-4 shadow-sm flex items-center justify-between bg-gradient-to-r from-emerald-50/70 to-white">
+      <div id="kpiValidCard" onclick="if(hasActivePromoRules()){statusFilter='valid';renderTableAndKpis();}" title="Click to filter table to Valid Only" class="cursor-pointer bg-white border border-emerald-200 hover:border-emerald-400 rounded-2xl p-4 shadow-sm flex items-center justify-between bg-gradient-to-r from-emerald-50/70 to-white transition">
         <div>
           <p class="text-xs font-bold text-emerald-800">Valid Promo Discount Total</p>
           <p id="kpiValidDiscount" class="text-2xl font-extrabold text-emerald-700 mt-1">-</p>
+          <p id="kpiValidCount" class="hidden text-[11px] font-bold text-emerald-700 mt-1"></p>
         </div>
         <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
           <i data-lucide="check-circle-2" class="w-5 h-5"></i>
@@ -268,6 +269,7 @@
     const kpiPromoCounts = document.getElementById('kpiPromoCounts');
     const kpiTotalDiscount = document.getElementById('kpiTotalDiscount');
     const kpiValidDiscount = document.getElementById('kpiValidDiscount');
+    const kpiValidCount = document.getElementById('kpiValidCount');
     const previewBody = document.getElementById('previewBody');
     const previewFoot = document.getElementById('previewFoot');
     const footTotalDiscount = document.getElementById('footTotalDiscount');
@@ -304,7 +306,7 @@
         if (isNaN(val)) return 0;
         return val === 0 ? 0 : val;
       }
-      const cleaned = (val || '').toString().replace(/,/g, '').trim();
+      const cleaned = (val || '').toString().replace(/,/g, '').replace(/%/g, '').trim();
       if (!cleaned) return '';
       const n = Number(cleaned);
       if (isNaN(n)) return val;
@@ -385,7 +387,8 @@
         const dateOk = rowTime >= startMs && rowTime <= endMs;
         const hasPctRule = rule.discountPct !== '' && rule.discountPct !== null && !isNaN(Number(rule.discountPct));
         const targetPct = hasPctRule ? Number(rule.discountPct) : null;
-        const pctOk = !hasPctRule || Math.abs(rowPct - targetPct) < 0.01;
+        const hasRowPct = row.discountPct !== '' && row.discountPct !== null && !isNaN(rowPct);
+        const pctOk = !hasPctRule || (hasRowPct && Math.abs(rowPct - targetPct) < 0.01);
 
         if (hasPctRule) anyHasPctRule = true;
         if (dateOk) anyDateMatch = true;
@@ -882,8 +885,11 @@
       if (promoActive && allRows.length) {
         kpiPromoCounts.classList.remove('hidden');
         kpiPromoCounts.innerHTML = `<span class="text-emerald-700">Valid: ${validRows.length}</span> • <span class="text-rose-600">Invalid: ${invalidRows.length}</span>`;
+        kpiValidCount.classList.remove('hidden');
+        kpiValidCount.textContent = `Valid Only: ${validRows.length} ${validRows.length === 1 ? 'row' : 'rows'}`;
       } else {
         kpiPromoCounts.classList.add('hidden');
+        kpiValidCount.classList.add('hidden');
       }
 
       thPromoStatus.classList.toggle('hidden', !promoActive);
